@@ -46,7 +46,7 @@ class ReportService:
             end_date = datetime(ano + 1, 1, 1)
         else:
             end_date = datetime(ano, mes + 1, 1)
-        
+
         # Busca dados
         receitas = self.receita_service.listar_receitas(start_date, end_date)
         despesas = self.despesa_service.listar_despesas(start_date, end_date)

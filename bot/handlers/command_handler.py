@@ -3,6 +3,8 @@ from telegram import Update
 from telegram.ext import ContextTypes
 from sqlalchemy.orm import Session
 from config.database import get_db
+from config.settings import settings
+from bot.utils.message_cleanup import schedule_delete_messages
 from services.receita_service import ReceitaService
 from services.despesa_service import DespesaService
 from services.saldo_service import SaldoService
@@ -12,6 +14,21 @@ from services.report_service import ReportService
 from repositories.parcelamento_repository import ParcelamentoRepository
 from reports.text_formatter import TextReportFormatter
 from utils.formatters import format_currency
+
+
+async def _reply_and_maybe_schedule_delete(
+    update: Update, context: ContextTypes.DEFAULT_TYPE, text: str, parse_mode: str = "Markdown"
+) -> None:
+    """Envia a resposta e, se configurado, agenda exclusão das mensagens."""
+    sent = await update.message.reply_text(text, parse_mode=parse_mode)
+    if settings.DELETE_MESSAGES_AFTER_SECONDS > 0:
+        schedule_delete_messages(
+            context,
+            update.effective_chat.id,
+            update.message.message_id,
+            sent.message_id,
+            settings.DELETE_MESSAGES_AFTER_SECONDS,
+        )
 
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -36,7 +53,7 @@ Eu sou seu assistente financeiro pessoal. Você pode me falar sobre suas receita
 /cartoes - Ver cartões
 /parcelas - Ver parcelamentos ativos
 """
-    await update.message.reply_text(welcome_message, parse_mode="Markdown")
+    await _reply_and_maybe_schedule_delete(update, context, welcome_message)
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -77,7 +94,7 @@ Você pode me falar sobre suas finanças em linguagem natural. Eu entendo frases
 /cartoes - Ver cartões cadastrados
 /parcelas - Ver parcelamentos ativos
 """
-    await update.message.reply_text(help_message, parse_mode="Markdown")
+    await _reply_and_maybe_schedule_delete(update, context, help_message)
 
 
 async def saldo_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -87,7 +104,7 @@ async def saldo_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         saldo_service = SaldoService(db)
         saldo = saldo_service.get_saldo_atual()
         message = f"💰 *Seu saldo atual:* {format_currency(saldo)}"
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 
@@ -100,7 +117,7 @@ async def receitas_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
         receitas = receita_service.listar_receitas()
         formatter = TextReportFormatter()
         message = formatter.format_receitas_list(receitas)
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 
@@ -113,7 +130,7 @@ async def despesas_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
         despesas = despesa_service.listar_despesas()
         formatter = TextReportFormatter()
         message = formatter.format_despesas_list(despesas)
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 
@@ -136,7 +153,7 @@ async def relatorio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             report_data["parcelamentos_ativos"],
             report_data["mes"]
         )
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 
@@ -153,7 +170,7 @@ async def categorias_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
             if categoria.descricao:
                 message += f" - {categoria.descricao}"
             message += "\n"
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 
@@ -173,7 +190,7 @@ async def cartoes_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                 if cartao.limite:
                     message += f" - Limite: {format_currency(cartao.limite)}"
                 message += "\n"
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 
@@ -194,7 +211,7 @@ async def parcelas_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
                 message += f"{format_currency(parcela.valor_parcela)} "
                 message += f"({parcela.numero_parcela}/{parcela.total_parcelas}) - {status}\n"
                 message += f"  Vencimento: {parcela.data_vencimento.strftime('%d/%m/%Y')}\n\n"
-        await update.message.reply_text(message, parse_mode="Markdown")
+        await _reply_and_maybe_schedule_delete(update, context, message)
     finally:
         db.close()
 

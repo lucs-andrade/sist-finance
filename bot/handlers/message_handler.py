@@ -4,6 +4,8 @@ from telegram.ext import ContextTypes
 from sqlalchemy.orm import Session
 from loguru import logger
 from config.database import get_db
+from config.settings import settings
+from bot.utils.message_cleanup import schedule_delete_messages
 from nlp.processor import NLPProcessor
 from services.receita_service import ReceitaService
 from services.despesa_service import DespesaService
@@ -13,6 +15,21 @@ from services.cartao_service import CartaoService
 from services.report_service import ReportService
 from reports.text_formatter import TextReportFormatter
 from utils.formatters import format_currency
+
+
+async def _reply_and_maybe_schedule_delete(
+    update: Update, context: ContextTypes.DEFAULT_TYPE, text: str, parse_mode: str = "Markdown"
+) -> None:
+    """Envia a resposta e, se configurado, agenda exclusão das mensagens."""
+    sent = await update.message.reply_text(text, parse_mode=parse_mode)
+    if settings.DELETE_MESSAGES_AFTER_SECONDS > 0:
+        schedule_delete_messages(
+            context,
+            update.effective_chat.id,
+            update.message.message_id,
+            sent.message_id,
+            settings.DELETE_MESSAGES_AFTER_SECONDS,
+        )
 
 
 async def message_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -38,15 +55,15 @@ async def message_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         response = await process_intent(intent, entities, db)
         
         if response:
-            await update.message.reply_text(response, parse_mode="Markdown")
+            await _reply_and_maybe_schedule_delete(update, context, response)
         else:
-            await update.message.reply_text(
-                "❓ Não entendi. Tente usar um comando como /help para ver exemplos."
+            await _reply_and_maybe_schedule_delete(
+                update, context, "❓ Não entendi. Tente usar um comando como /help para ver exemplos."
             )
     except Exception as e:
         logger.error(f"Erro ao processar mensagem: {e}")
-        await update.message.reply_text(
-            "❌ Ocorreu um erro ao processar sua mensagem. Tente novamente."
+        await _reply_and_maybe_schedule_delete(
+            update, context, "❌ Ocorreu um erro ao processar sua mensagem. Tente novamente."
         )
     finally:
         db.close()

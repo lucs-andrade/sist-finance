@@ -16,6 +16,8 @@ class Settings:
     
     # Telegram
     TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    # Se > 0, mensagens do usuário e do bot são apagadas após N segundos (chat limpo ao reabrir).
+    DELETE_MESSAGES_AFTER_SECONDS: int = int(os.getenv("DELETE_MESSAGES_AFTER_SECONDS", "0"))
     
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/finance.db")

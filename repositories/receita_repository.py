@@ -2,7 +2,7 @@
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy import and_, func
 from models.receita import Receita
 from repositories.base_repository import BaseRepository
 
@@ -50,7 +50,7 @@ class ReceitaRepository(BaseRepository[Receita]):
                 )
             )
             .with_entities(
-                self.db.func.sum(self.model.valor)
+                func.sum(self.model.valor)
             )
             .scalar()
         )

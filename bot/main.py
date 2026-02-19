@@ -1,6 +1,5 @@
 """Ponto de entrada do bot Telegram."""
-import asyncio
-from telegram import Update
+from telegram import BotCommand, Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters
 from loguru import logger
 from config.settings import settings
@@ -26,6 +25,21 @@ def init_database():
     logger.info("Banco de dados inicializado")
 
 
+async def post_init_set_commands(application: Application) -> None:
+    """Registra o menu de comandos no Telegram (ícone / ao abrir o chat)."""
+    await application.bot.set_my_commands([
+        BotCommand("start", "Iniciar bot"),
+        BotCommand("help", "Ver ajuda completa"),
+        BotCommand("saldo", "Ver saldo atual"),
+        BotCommand("receitas", "Listar receitas do mês"),
+        BotCommand("despesas", "Listar despesas do mês"),
+        BotCommand("relatorio", "Gerar relatório mensal"),
+        BotCommand("categorias", "Ver categorias"),
+        BotCommand("cartoes", "Ver cartões"),
+        BotCommand("parcelas", "Ver parcelamentos ativos"),
+    ])
+
+
 def main():
     """Função principal para iniciar o bot."""
     # Valida configurações
@@ -39,7 +53,12 @@ def main():
     init_database()
     
     # Cria aplicação do bot
-    application = Application.builder().token(settings.TELEGRAM_BOT_TOKEN).build()
+    application = (
+        Application.builder()
+        .token(settings.TELEGRAM_BOT_TOKEN)
+        .post_init(post_init_set_commands)
+        .build()
+    )
     
     # Registra handlers de comandos
     application.add_handler(CommandHandler("start", start_command))

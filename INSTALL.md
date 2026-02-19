@@ -51,9 +51,11 @@ python -m spacy download pt_core_news_sm
 cp env.example .env
 ```
 
-2. Edite o arquivo `.env` e adicione seu token do Telegram:
+2. Edite o arquivo `.env` e adicione seu token do Telegram (e opcionalmente outras variáveis):
 ```
 TELEGRAM_BOT_TOKEN=seu_token_aqui
+# Opcional: apagar mensagens após N segundos para manter o chat limpo ao reabrir o Telegram (0 = desativado).
+# DELETE_MESSAGES_AFTER_SECONDS=60
 ```
 
 **Como obter o token:**
@@ -65,7 +67,7 @@ TELEGRAM_BOT_TOKEN=seu_token_aqui
 ### 6. Inicialize o banco de dados
 
 ```bash
-python scripts/init_db.py
+python -m scripts.init_db
 ```
 
 Isso criará as tabelas e inicializará as categorias padrão.
@@ -112,3 +114,5 @@ Após a instalação, você pode:
 
 Veja o README.md para mais exemplos de uso.
 
+## Chat limpo e menu de comandosSe quiser que, ao reabrir o Telegram, o histórico de mensagens não apareça e só fique visível o menu de comandos (ícone `/` ao lado do campo de digitação):1. No `.env`, defina `DELETE_MESSAGES_AFTER_SECONDS` com o número de segundos após os quais as mensagens devem ser apagadas (ex.: `60` para 1 minuto). Use `0` ou omita para manter o comportamento padrão (mensagens permanecem).
+2. O bot já registra o menu de comandos no Telegram; ao abrir o chat, a lista de comandos aparece no ícone `/`.
